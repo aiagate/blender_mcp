@@ -125,8 +125,10 @@ def _query_server() -> dict[str, Any]:
             async with ClientSession(read, write) as session:
                 init_result = await session.initialize()
                 tools_result = await session.list_tools()
+                guide = await session.read_resource("blender://guide")
                 return {
                     "server_info": init_result.serverInfo,
+                    "guide": guide.contents[0].text,
                     "instructions": init_result.instructions or "",
                     "tools": [
                         {
@@ -247,7 +249,7 @@ class TestDataFiles(unittest.TestCase):
         """
         Checks that every ``data/...`` path mentioned in the prompt actually exists.
         """
-        instructions = str(self._prompts["initial_instructions"])
+        instructions = str(self._prompts["guide"])
         prompt_paths = _prompt_data_paths(instructions)
         self.assertIn("data/api/", prompt_paths)
         self.assertIn("data/manual/", prompt_paths)
@@ -340,6 +342,7 @@ class TestMCPServer(unittest.TestCase):
         cls._prompts = _load_prompts()
         cls._server_info = data["server_info"]
         cls._instructions = data["instructions"]
+        cls._guide = data["guide"]
         cls._tools = data["tools"]
         cls._tools_by_name = {tool["name"]: tool for tool in cls._tools}
 
@@ -374,6 +377,8 @@ class TestMCPServer(unittest.TestCase):
         """
         Checks that the instructions still include the main guidance sections.
         """
+        self.assertIn("blender://guide", self._instructions)
+        self.assertEqual(self._guide, self._prompts["guide"])
         for section in (
             "Executing Code",
             "Scene & Data Structure",
@@ -382,7 +387,7 @@ class TestMCPServer(unittest.TestCase):
         ):
             self.assertIn(
                 section,
-                self._instructions,
+                self._guide,
                 "Missing section: {:s}".format(section),
             )
 

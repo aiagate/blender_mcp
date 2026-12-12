@@ -14,6 +14,7 @@ __all__ = (
 )
 
 import argparse
+import asyncio
 import importlib
 import os
 import pkgutil
@@ -50,6 +51,8 @@ def main() -> int:
             default=8000,
             help="Port to bind to for HTTP transports (default: 8000).",
         )
+    parser.add_argument("--profile", choices=("all", "live", "cli"), default="all",
+                        help="Expose all tools, interactive tools or background file tools.")
     args = parser.parse_args()
 
     # Load prompts.
@@ -58,6 +61,11 @@ def main() -> int:
         prompts = yaml.safe_load(fh)
 
     mcp = FastMCP("blender-mcp", instructions=str(prompts["initial_instructions"]))
+
+    @mcp.resource("blender://guide")
+    def guide() -> str:
+        """Shared Blender workflow instructions."""
+        return str(prompts["guide"])
 
     # Auto-discover and register all tools (they are never un-registered).
     import blmcp.tools as tools_pkg
@@ -68,6 +76,13 @@ def main() -> int:
         mod = importlib.import_module("blmcp.tools.{:s}".format(modname))
         if hasattr(mod, "register"):
             mod.register(mcp)
+
+    if args.profile != "all":
+        for tool in asyncio.run(mcp.list_tools()):
+            if tool.name in {"search_api_docs", "search_manual_docs", "get_python_api_docs"}:
+                continue
+            if tool.name.endswith("_for_cli") != (args.profile == "cli"):
+                mcp.remove_tool(tool.name)
 
     transport = args.transport
     if _USE_HTTP_SUPPORT and transport == "http":

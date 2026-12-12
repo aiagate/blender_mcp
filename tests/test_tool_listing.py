@@ -323,7 +323,7 @@ EXPECTED_TOOLS = [
         "*area_ui_type* matches the area's ``ui_type``.\n"
         "\n"
         "*size_limit_in_bytes* caps the image size in bytes.\n"
-        "Zero (the default) uses the MCP message size limit.\n",
+        "Default 256 KiB. Zero uses the MCP message size limit.\n",
         "inputSchema": {
             "properties": {
                 "area_ui_type": {
@@ -355,7 +355,7 @@ EXPECTED_TOOLS = [
                     "type": "string"
                 },
                 "size_limit_in_bytes": {
-                    "default": 0,
+                    "default": 262144,
                     "title": "Size Limit In Bytes",
                     "type": "integer"
                 }
@@ -373,11 +373,11 @@ EXPECTED_TOOLS = [
         "Take a screenshot of the entire Blender window and return it as a PNG image.\n"
         "\n"
         "*size_limit_in_bytes* caps the image size in bytes.\n"
-        "Zero (the default) uses the MCP message size limit.\n",
+        "Default 256 KiB. Zero uses the MCP message size limit.\n",
         "inputSchema": {
             "properties": {
                 "size_limit_in_bytes": {
-                    "default": 0,
+                    "default": 262144,
                     "title": "Size Limit In Bytes",
                     "type": "integer"
                 }
@@ -493,6 +493,79 @@ EXPECTED_TOOLS = [
         }
     },
     {
+        "name": "get_scene_brief",
+        "description": "Live context and up to 100 selected names without the hierarchy.",
+        "inputSchema": {
+            "properties": {
+                "limit": {
+                    "default": 10,
+                    "title": "Limit",
+                    "type": "integer"
+                }
+            },
+            "title": "get_scene_briefArguments",
+            "type": "object"
+        }
+    },
+    {
+        "name": "get_scene_delta",
+        "description": "Omit previous for a baseline, then compare its token. Tracks names, type, data name,\n"
+        "parent, world matrix, visibility and selection. Filter by prefix/type.\n"
+        "Pages recompute against the same previous token. Last 16 snapshots retained.",
+        "inputSchema": {
+            "properties": {
+                "previous": {
+                    "default": "",
+                    "title": "Previous",
+                    "type": "string"
+                },
+                "prefix": {
+                    "default": "",
+                    "title": "Prefix",
+                    "type": "string"
+                },
+                "object_type": {
+                    "default": "",
+                    "title": "Object Type",
+                    "type": "string"
+                },
+                "offset": {
+                    "default": 0,
+                    "title": "Offset",
+                    "type": "integer"
+                },
+                "limit": {
+                    "default": 50,
+                    "title": "Limit",
+                    "type": "integer"
+                }
+            },
+            "title": "get_scene_deltaArguments",
+            "type": "object"
+        }
+    },
+    {
+        "name": "execute_blender_batch",
+        "description": "Run 1..32 trusted synchronous Python snippets in one shared live scope.\n"
+        "Set result per step. Errors stop execution without rolling back earlier edits.",
+        "inputSchema": {
+            "properties": {
+                "steps": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "title": "Steps",
+                    "type": "array"
+                }
+            },
+            "required": [
+                "steps"
+            ],
+            "title": "execute_blender_batchArguments",
+            "type": "object"
+        }
+    },
+    {
         "name": "render_thumbnail_to_path",
         "description": "\n"
         "Render a small, low-quality thumbnail to *output_path* (temporarily overrides settings).\n",
@@ -575,8 +648,12 @@ EXPECTED_TOOLS = [
                 },
                 "index": {
                     "anyOf": [
-                        {"type": "integer"},
-                        {"type": "null"}
+                        {
+                            "type": "integer"
+                        },
+                        {
+                            "type": "null"
+                        }
                     ],
                     "default": None,
                     "title": "Index"
@@ -636,8 +713,12 @@ EXPECTED_TOOLS = [
                 },
                 "index": {
                     "anyOf": [
-                        {"type": "integer"},
-                        {"type": "null"}
+                        {
+                            "type": "integer"
+                        },
+                        {
+                            "type": "null"
+                        }
                     ],
                     "default": None,
                     "title": "Index"
@@ -712,7 +793,8 @@ def _update_expected_tools() -> None:
     filepath = os.path.abspath(__file__)
     with open(filepath, "r", encoding="utf-8") as fh:
         source = fh.read()
-    begin = source.index("# BEGIN: EXPECTED_TOOLS\n") + len("# BEGIN: EXPECTED_TOOLS\n")
+    begin = source.index("# BEGIN: EXPECTED_TOOLS\n") + \
+        len("# BEGIN: EXPECTED_TOOLS\n")
     end = source.index("# END: EXPECTED_TOOLS\n")
     formatted = json.dumps(_list_tools(), indent=4)
     formatted = (

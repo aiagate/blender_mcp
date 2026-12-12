@@ -1,5 +1,28 @@
 # Blender MCP
 
+## Optimized fork
+
+This fork preserves the history and GPL-3.0-or-later license of
+[Blender Lab's Blender MCP](https://projects.blender.org/lab/blender_mcp).
+It is maintained independently.
+
+Run `uv run blender-mcp --profile live` from the `mcp` directory for interactive
+tools, or use `--profile cli` for background file operations. Both include
+documentation tools. The default `all` profile exposes both sets.
+
+- Start with `get_scene_brief` for selection and scene context.
+- Call `get_scene_delta` once, then pass its token as `previous` with the same
+  filters. The server keeps the last 16 snapshots in memory. It compares object
+  metadata and transforms, excluding mesh internals. Each query scans the scene.
+- `execute_blender_batch` runs up to 32 trusted Python steps in a shared scope.
+  Earlier edits remain if a step fails. Use only with trusted clients.
+- PNG screenshots default to a 256 KiB target. Set `size_limit_in_bytes` to
+  zero to use the original message budget. Read `blender://guide` for workflow tips.
+
+The add-on defaults to 0.05 s active polling and 0.2 s idle polling after
+10 s of inactivity. Existing installations may retain saved preferences.
+Faster polling can increase CPU use.
+
 ## Overview
 
 A lightweight MCP (Model Context Protocol) server for Blender.
